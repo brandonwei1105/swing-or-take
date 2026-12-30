@@ -51,7 +51,16 @@ flowchart LR
 | Mean error, league model only | 0.0136 runs |
 | Mean error with hitter adjustments | 0.0102 runs |
 
-**Real Statcast data.** Not added yet. `python run.py build` writes these numbers to `output/report.md`.
+**Real Statcast data.** Trained on 2024-2025, tested on 2026, which the model had not seen.
+
+| | Baseline | League model | With hitter adjustments |
+|---|---|---|---|
+| Swing outcome, log loss | 1.0810 (count only) | 0.9632 | **0.9527** |
+| xwOBA on balls in play, RMSE | 0.3813 (mean) | 0.3757 | **0.3739** |
+
+- Called strike AUC is 0.989, with a calibration error of 1.4 percentage points.
+- Whiff calibration error is 2.7 percentage points. The cause is under investigation.
+- Predicted and actual run values differ by 0.0035 runs per pitch on average across groups.
 
 ## Run it
 
