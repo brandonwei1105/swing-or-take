@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Swing or take</title>
+<meta name="claude:search" content="Baseball swing-decision trainer in English and Traditional Chinese. The player sees the hitter, count and pitch location and calls swing or take, ten pitches a round, scored in runs lost. Also has a strike zone heat map to explore and a hitter decision ranking, styled like a green manual scoreboard. Plate discipline quiz, 揮棒決策測驗.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#14402f;--deep:#0c2b20;--line:#3a6a56;--ink:#f6f3e8;--dim:#b9cfc2;--swing:#f0673f;--take:#6fb0ee}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip}
+main,header{max-width:1040px;margin:auto;padding-inline:16px}
+button,select,input{font:inherit;color:inherit;background:var(--deep);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,svg:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[aria-pressed=true],[aria-selected=true]{background:var(--ink);color:var(--deep);border-color:var(--ink);font-weight:700}
+.num{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+.sub{color:var(--dim);font-size:14px}h1,h2,p{margin:0}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+nav button{padding-inline:10px}header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:14px 10px}
+h1{font-size:32px;font-weight:900;line-height:1.05}
+nav{display:flex;gap:6px;margin-left:auto}
+#src{flex-basis:100%}
+</style>
+<header><h1 data-zh="揮或放">Swing or take</h1>
+<nav role="tablist" aria-label="Pages"><button role="tab" id="t-quiz" aria-selected="true" data-zh="測驗">Quiz</button><button role="tab" id="t-zone" aria-selected="false" data-zh="好球帶">Zone</button><button role="tab" id="t-rank" aria-selected="false" data-zh="排行">Ranking</button><button id="lang">中文</button></nav>
+<p id="src" class="sub" data-zh="載入模型中">Loading the model</p></header>
+<style>
+.play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px 28px;align-items:start;padding-bottom:40px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto auto;background:var(--deep);border:3px solid var(--ink);border-bottom:0}
+.board>div{padding:7px 12px;border-right:1px solid var(--line)}.board>div:last-child{border:0}
+.board b{display:block;font-size:18px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board .num{font-size:24px;line-height:1.05}
+.board span{font-size:13px;color:var(--dim)}
+#scene{display:block;width:100%;border:3px solid var(--ink);background:#0c2b20;touch-action:manipulation}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.call{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.call button{min-height:76px;font-size:30px;font-weight:900;color:#0a1f17;border:0}
+#take{background:var(--take)}#swing{background:var(--swing)}#go,#next,#again{width:100%;min-height:60px;background:var(--ink);color:var(--deep);font-size:20px;font-weight:900;border:0}
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.dots i{height:10px;border:1px solid var(--dim)}
+.dots .ok{background:var(--ink)}.dots .meh{background:var(--dim)}.dots .bad{background:var(--swing);border-color:var(--swing)}.dots .cur{outline:2px solid var(--ink);outline-offset:1px}
+.side{display:grid;gap:14px}
+h2{font-size:26px;font-weight:900;line-height:1.2}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.2em;gap:8px;align-items:center;margin-top:6px}
+.track{height:24px;background:linear-gradient(var(--dim),var(--dim)) center/1px 100% no-repeat var(--deep);position:relative}.track i{position:absolute;top:0;bottom:0}
+.bar .num{font-size:20px;text-align:right}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.facts div{background:var(--deep);padding:8px 6px;text-align:center;font-size:13px;color:var(--dim)}.facts b{display:block;font-size:24px;line-height:1.1;color:var(--ink)}
+@media(max-width:680px){.play{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<div id="v-play" class="play">
+ <div>
+  <div class="board"><div><b id="who">&nbsp;</b><span id="hands">&nbsp;</span></div><div><span data-zh="球數">Count</span><div class="num" id="count">0-0</div></div><div><span id="ptn">Pitch</span><div class="num" id="velo">–</div></div></div>
+  <svg id="scene" viewBox="0 0 360 372" role="img" aria-label="Strike zone, catcher’s view"></svg>
+  <p class="sub" id="cap" style="margin-top:6px">Catcher’s view. The white box is the strike zone.</p>
+ </div>
+ <div class="side" id="quiz">
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <div id="ask" class="side">
+   <div class="call"><button id="take" data-zh="放">Take</button><button id="swing" data-zh="揮">Swing</button></div>
+   <button id="go" data-zh="投球">Pitch</button>
+   <p id="hint"></p>
+   <div class="seg" role="group" aria-label="Mode"><button id="m-see" data-zh="看進壘點">See location</button><button id="m-live" data-zh="即時反應">React live</button><button id="m-slow" data-zh="慢速 0.5×">Slow 0.5×</button></div>
+  </div>
+  <div id="ans" class="side" hidden aria-live="polite"><div><h2 id="verdict"></h2><p id="why" style="margin-top:6px"></p></div><div id="bars"></div><div class="facts" id="facts"></div><p class="sub" id="did"></p><button id="next">下一球</button></div>
+  <div id="end" class="side" hidden></div>
+ </div>
+ <div class="side" id="zone" hidden>
+<style>
+.row{display:grid;gap:4px}.row>span,label>span{font-size:14px;color:var(--dim)}label{display:grid;gap:4px}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.counts button{padding:4px;font-size:19px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+#pts button{padding:6px 10px}
+</style>
+  <div><h2 id="zv"></h2><div id="zbars"></div></div>
+  <div class="facts" id="zfacts"></div>
+  <div class="two"><label><span data-zh="打者">Hitter</span><select id="hit"></select></label><div class="row"><span data-zh="投手">Pitcher</span><div class="seg" id="ths"></div></div></div>
+  <div class="row"><span data-zh="球數（壞球-好球）">Count (balls-strikes)</span><div class="counts" id="cts"></div></div>
+  <div class="row"><span data-zh="球種">Pitch type</span><div class="seg" id="pts"></div></div>
+ </div>
+</div>
+<style>
+#rank{padding-bottom:40px}#rank ol{list-style:none;margin:14px 0;padding:0;display:grid;gap:2px}
+#rank li button{width:100%;display:grid;grid-template-columns:2.4em minmax(0,11em) minmax(0,1fr) 3em;gap:10px;align-items:center;text-align:left;border:0;border-radius:0}
+.split{display:flex;height:16px}.split i{display:block}#rank .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:5px}
+.tools{display:flex;gap:8px;margin-top:12px}.tools input{flex:1}
+@media(max-width:480px){#rank li button{grid-template-columns:1.8em minmax(0,7.5em) minmax(0,1fr) 2.4em;gap:7px;padding-inline:8px}}
+</style>
+<section id="rank" hidden><h2 data-zh="誰最會選擇揮或放">Who makes the best swing decisions</h2><p class="sub" style="margin-top:4px" data-zh="每 100 球因為選錯而損失的得分，越低越好。只列出面對球數足夠的打者，點選可以看他的熱區圖。">Runs lost to wrong decisions per 100 pitches; lower is better. Only hitters with enough pitches are listed. Select one to see his heat map.</p>
+<p class="key" style="margin-top:8px;font-size:14px"><i style="background:var(--swing)"></i><span data-zh="不該揮卻揮">Swung, should have taken</span>　<i style="background:var(--take)"></i><span data-zh="該揮卻放">Took, should have swung</span></p>
+<div class="tools"><input id="find" placeholder="Find a hitter" aria-label="Find a hitter"><button id="flip">Worst first</button></div><ol id="list"></ol><button id="more" data-zh="顯示更多">Show more</button></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let lang='en';try{lang=localStorage.getItem('swing-lang')||'en'}catch{}
+const t=(e,z)=>lang=='en'?e:z;
+const PTS={FF:['Four-seam','四縫線速球'],SI:['Sinker','伸卡球'],FC:['Cutter','卡特球'],SL:['Slider','滑球'],ST:['Sweeper','橫掃球'],CU:['Curveball','曲球'],CH:['Changeup','變速球'],FS:['Splitter','指叉球']},PT=k=>PTS[k][lang=='en'?0:1],GRP={FF:0,SI:0,FC:0,SL:1,ST:1,CU:1,CH:2,FS:2};
+const S=78,CX=180,ZT=110,ZH=140;
+let M,G={},H=[],byId={},Q=[];
+let tab='quiz',mode='see',slow=true,set=[],i=0,log=[],phase='ask',raf=0,t0=0,T=0;
+let z={h:0,th:'R',b:0,s:0,t:'FF',x:.6,z:.15},shown=25,worst=false;
+// ---------- 模型：和 Python 端完全相同的公式 ----------
+const lg=p=>Math.log(p/(1-p)),sg=v=>1/(1+Math.exp(-v)),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+function look(k,x,y){const g=G[k];if(!g)return null;const u=cl((x-M.gx[0])/(M.gx[1]-M.gx[0])*16,0,15.999),v=cl((y-M.gz[0])/(M.gz[1]-M.gz[0])*16,0,15.999),a=u|0,b=v|0,f=u-a,h=v-b;
+ return [0,1,2,3].map(c=>{const o=c*289+b*17+a;return((g[o]*(1-f)+g[o+1]*f)*(1-h)+(g[o+17]*(1-f)+g[o+18]*f)*h)/255})}
+function value(q){const p=look(q.t+q.th+q.st+q.b+q.s,q.x,q.z);if(!p)return null;const h=byId[q.id];let[cs,w,f,x]=p;
+ if(h){const c=GRP[q.t]*2+(Math.abs(q.x)<=M.zone&&q.z>=0&&q.z<=1?1:0),w0=cl(w,1e-3,.999),w1=sg(lg(w0)+h.w[c]);f=f*(1-w1)/(1-w0);w=w1;x=cl(x+h.p[c],.02,1.2)}
+ const W=M.W,n=W[q.b][q.s],ball=q.b==3?M.walk:W[q.b+1][q.s],str=q.s==2?0:W[q.b][q.s+1],fo=q.s==2?n:str;
+ const take=(cs*str+(1-cs)*ball-n)/M.scale,swing=(w*str+f*fo+(1-w-f)*x-n)/M.scale;return{cs,w,f,x,take,swing,e:swing-take}}
+const best=v=>Math.abs(v.e)<M.tossup?'both':v.e>0?'swing':'take';
+const loss=(v,sw)=>best(v)=='both'?0:sw?Math.max(0,-v.e):Math.max(0,v.e);
+const pc=p=>Math.round(p*100)+'%',rn=v=>(v<0?'−':'+')+Math.abs(v).toFixed(3),wo=x=>x.toFixed(3).replace(/^0/,'');
+// ---------- 畫面 ----------
+const side=q=>q.st=='R'?1:-1,px=(q,x)=>CX+x*side(q)*S,py=v=>ZT+(1-v)*ZH;
+function batter(st){return`<g transform="${st=='R'?'':'translate(360 0) scale(-1 1)'}"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 232 L-2 296 L8 362M22 232 L44 292 L36 362" stroke="#dcd8c8" stroke-width="25"/><path d="M36 344v18M8 344v18" stroke="#0a2018" stroke-width="25"/>
+<path d="M46 112 L76 24" stroke="#7a431f" stroke-width="5"/><path d="M59 74 L76 24" stroke="#c98a4b" stroke-width="10"/></g>
+<path d="M-12 124Q14 108 38 126L36 236Q12 246-12 236Z" fill="#f6f3e8"/><path d="M-12 124Q2 116 10 117L4 241L-12 236Z" fill="#cfcab8"/>
+<path d="M30 136L52 142L46 116M4 138L34 152L45 122" fill="none" stroke="#f0ecdf" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="116" r="8" fill="#0a2018"/>
+<circle cx="18" cy="94" r="17" fill="#c58f6a"/><path d="M0 95A18 19 0 0 1 36 90L45 93Q44 98 36 97L22 97L20 108L6 108Z" fill="#a83a22"/><path d="M4 84Q12 74 24 78" stroke="#d96a4a" stroke-width="3" fill="none"/></g>`}
+const park=`<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c8a4a"/><stop offset="1" stop-color="#2f6b3c"/></linearGradient><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17323f"/><stop offset="1" stop-color="#31565c"/></linearGradient></defs>
+<path fill="url(#sk)" d="M0 0H360V130H0Z"/><path fill="#0f2b2e" d="M0 98Q180 74 360 98V160H0Z"/><path stroke="#466a66" stroke-width="2" stroke-dasharray="2 5" fill="none" d="M0 108Q180 84 360 108M0 118Q180 94 360 118M0 128Q180 104 360 128M0 138Q180 114 360 138"/>
+<path fill="#1b5a42" d="M0 150Q180 134 360 150V184H0Z"/><path fill="#f2d44e" d="M0 150Q180 134 360 150V153Q180 137 0 153Z"/><path fill="url(#gr)" d="M0 176Q180 166 360 176V372H0Z"/><path fill="#5b9a54" d="M0 188H360V196H0ZM0 214H360V234H0Z" opacity=".5"/>
+<ellipse cx="180" cy="201" rx="42" ry="6" fill="#b7683d"/><path fill="#b7683d" d="M-40 372Q20 284 180 284T400 372Z"/><path stroke="#f6f3e8" stroke-width="3" fill="none" d="M96 300L84 372M264 300L276 372"/>
+<g transform="translate(180 176)"><path d="M-4 8L-7 24M3 8L8 23" stroke="#dcd8c8" stroke-width="5" stroke-linecap="round"/><path d="M-7-9H7L6 11H-6Z" fill="#dcd8c8"/><circle cy="-15" r="5" fill="#c58f6a"/><path d="M-6-16A6 6 0 0 1 6-16Z" fill="#23425f"/></g>
+<path fill="#f6f3e8" d="M126 350H234L241 360L180 371L119 360Z"/>`;
+function ball(x,y,r){return`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(r/12).toFixed(3)})"><circle r="12" fill="#fffdf4" stroke="#0a1f17" stroke-width="1.4"/><path d="M-7-9.4Q-1 0-7 9.4M7-9.4Q1 0 7 9.4" fill="none" stroke="#cf3b2a" stroke-width="1.8"/></g>`}
+function heat(q){const n=68,c=document.createElement('canvas');c.width=c.height=n;const k=c.getContext('2d'),d=k.createImageData(n,n),r=side(q);
+ for(let a=0;a<n;a++)for(let b=0;b<n;b++){const v=value({...q,x:((b+.5)/n*3.4-1.7)*r,z:1.6-(a+.5)/n*2.2}),o=(a*n+b)*4,e=v.e,m=Math.min(1,Math.abs(e)/.16),col=e>0?[240,92,52]:[70,140,220],w=[238,234,220];
+  for(let j=0;j<3;j++)d.data[o+j]=w[j]+(col[j]-w[j])*Math.pow(m,.7);d.data[o+3]=225}
+ k.putImageData(d,0,0);return`<image href="${c.toDataURL()}" x="${CX-1.7*S}" y="${py(1.6)}" width="${3.4*S}" height="${2.2*ZH}" preserveAspectRatio="none"/>`}
+const box=k=>`<rect x="${CX-.83*S}" y="${ZT}" width="${1.66*S}" height="${ZH}" fill="none" stroke="${k?'#0a1f17':'#fffdf4'}" stroke-width="3"/>`;
+function draw(q,o={}){$('scene').innerHTML=park+batter(q.st)+(o.heat?heat(q):'')+box(o.heat)+(o.ball||'')}
+function top(q,hide){const h=byId[q.id];$('who').textContent=h?h.name:t('League average','聯盟平均');$('hands').textContent=t((q.st=='R'?'Bats right':'Bats left')+' vs '+q.th+'HP',(q.st=='R'?'右':'左')+'打　對'+(q.th=='R'?'右':'左')+'投');$('count').textContent=q.b+'-'+q.s;
+ $('ptn').textContent=hide?t('Pitch','球種'):PT(q.t);$('velo').textContent=hide?'？':Math.round(q.v||M.shapes[q.t+q.th+q.st][0])+' mph'}
+function bars(v){const m=Math.max(.12,Math.abs(v.swing),Math.abs(v.take));return[[t('Swing','揮'),v.swing,'swing'],[t('Take','放'),v.take,'take']].map(([n,a,c])=>`<div class="bar"><b>${n}</b><div class="track"><i style="background:var(--${c});width:${Math.abs(a)/m*50}%;${a<0?'right':'left'}:50%"></i></div><span class="num">${rn(a)}</span></div>`).join('')+`<p class="sub" style="margin-top:4px">${t('Expected change in runs','預期得分變化（分）')}</p>`}
+const facts=v=>[[t('Called strike if taken','放掉被判好球'),pc(v.cs)],[t('Whiff if swung at','揮棒揮空'),pc(v.w)],[t('In play if swung at','揮棒打進場內'),pc(1-v.w-v.f)],[t('xwOBA in play','進場內 xwOBA'),wo(v.x)]].map(([a,b])=>`<div><b class="num">${b}</b>${a}</div>`).join('');
+function why(q,v){const k=best(v),two=q.s==2,cs=pc(v.cs),bl=pc(1-v.cs),w=pc(v.w),x=wo(v.x);
+ if(k=='both')return t('The two choices are worth almost the same, so this pitch costs nothing.','兩種選擇的價值幾乎一樣，這球不扣分。');
+ if(k=='take')return v.cs<.35?t(`Taken, it is a ball ${bl} of the time${q.b==3?', and that is a walk':''}. A swing misses ${w} of the time.`,`放掉有 ${bl} 是壞球${q.b==3?'，而且直接保送':''}。揮棒則有 ${w} 揮空。`)
+  :t(`It is called a strike ${cs} of the time, but${two?'':' there are strikes to spare and'} swinging here returns even less.`,`放掉雖然有 ${cs} 會被判好球，但${two?'':'還有好球數可以用，'}這個位置揮棒的回報更低。`);
+ return two&&v.cs>.2?t(`With two strikes, taking means a ${cs} chance of a strikeout. Protect the plate.`,`兩好球了，放掉有 ${cs} 直接三振，要出棒保護。`)
+  :v.cs>.6?t(`Taking costs a strike ${cs} of the time, and contact in play here has an expected xwOBA of ${x}.`,`放掉有 ${cs} 會吃一個好球，而這球打進場內的預期 xwOBA 有 ${x}。`)
+  :t(`It is a borderline pitch, but contact in play here has an expected xwOBA of ${x}, so swinging pays more.`,`這球在邊緣，但打進場內的預期 xwOBA 有 ${x}，出棒比較划算。`)}
+// ---------- 測驗 ----------
+const shuf=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+function deal(){const a={swing:[],take:[],both:[]};for(const q of shuf([...Q])){const v=value(q);if(v&&q.x>-1.5&&q.x<1.5&&q.z>-.45&&q.z<1.45)a[best(v)].push(q)}
+ set=shuf([...a.swing.slice(0,5),...a.take.slice(0,4),...a.both.slice(0,1)]);i=0;log=[];phase='ask';ask()}
+function dots(){$('dots').innerHTML=set.map((_,k)=>{const l=log[k];return`<i class="${l?(l.k=='both'?'meh':l.loss?'bad':'ok'):k==i&&phase!='end'?'cur':''}"></i>`}).join('')}
+function ask(){cancelAnimationFrame(raf);phase='ask';const q=set[i],live=mode=='live';$('ask').hidden=false;$('ans').hidden=$('end').hidden=true;
+ $('m-see').setAttribute('aria-pressed',!live);$('m-live').setAttribute('aria-pressed',live);$('m-slow').setAttribute('aria-pressed',slow);$('m-slow').hidden=!live;$('go').hidden=!live;$('swing').disabled=$('take').disabled=live;$('swing').style.opacity=$('take').style.opacity=live?.35:1;
+ $('hint').textContent=live?t('Press Pitch, then press Swing before the ball arrives. Doing nothing counts as a take.','按「投球」。要揮就在球進壘前按「揮」，不按就算放。'):t('The pitch crosses where the ball is drawn. As this hitter, what do you do?','這球會從圖上的位置進壘。站在這位打者的立場，你選哪個？');
+ top(q,live);draw(q,{ball:live?'':ball(px(q,q.x),py(q.z),11)});dots()}
+function pitch(){if(phase!='ask')return;const q=set[i],sh=M.shapes[q.t+q.th+q.st],r=q.th=='R'?-1.8:1.8,tx=q.x*side(q),tz=1.6+q.z*1.8,bx=sh[1]*side(q),bz=sh[2]-2.6;
+ T=55/(q.v*1.467*.92)*1000*(slow?2:1);phase='fly';t0=performance.now();$('go').hidden=true;$('swing').disabled=$('take').disabled=false;$('swing').style.opacity=$('take').style.opacity=1;
+ draw(q);const g=document.createElementNS('http://www.w3.org/2000/svg','g');$('scene').append(g);
+ const f=n=>{const s=Math.min(1,(n-t0)/T),d=6+55*(1-s),x=r+(tx-r-bx)*s+bx*s*s,y=5.9+(tz-5.9-bz)*s+bz*s*s,k=468/d;g.innerHTML=ball(CX+x*k,180-(y-2.5)*k,Math.max(1.6,.14*k));
+  if(s<1)raf=requestAnimationFrame(f);else answer(false)};raf=requestAnimationFrame(f)}
+function answer(sw){if(phase!='ask'&&phase!='fly'||mode=='live'&&phase=='ask')return;cancelAnimationFrame(raf);const q=set[i],v=value(q);log[i]={sw,k:best(v),loss:loss(v,sw),his:loss(v,!!q.sw)};phase='ans';reveal()}
+function reveal(){const q=set[i],v=value(q),l=log[i];$('ask').hidden=$('end').hidden=true;$('ans').hidden=false;top(q);draw(q,{heat:1,ball:ball(px(q,q.x),py(q.z),11)});
+ $('verdict').textContent=l.k=='both'?t('Either choice is fine','揮或放都可以'):(l.loss?t(`Should ${l.k}. That cost ${l.loss.toFixed(3)} runs`,`該${l.k=='swing'?'揮':'放'}，損失 ${l.loss.toFixed(3)} 分`):t(`Right, ${l.k} it`,`正確，該${l.k=='swing'?'揮':'放'}`));
+ $('why').textContent=why(q,v);$('bars').innerHTML=bars(v);$('facts').innerHTML=facts(v);
+ $('did').textContent=t(`You ${l.sw?'swung':'took'}. The hitter ${q.sw?'swung':'took'}. Swing in the orange area, take in the blue.`,`你選了${l.sw?'揮':'放'}，這位打者當時${q.sw?'揮棒':'放掉'}。橘色區域該揮，藍色區域該放。`);$('next').textContent=log.filter(Boolean).length<set.length?t('Next pitch','下一球'):t('See results','看成績');dots()}
+function end(){phase='end';dots();$('ask').hidden=$('ans').hidden=true;$('end').hidden=false;const you=log.reduce((a,l)=>a+l.loss,0),him=log.reduce((a,l)=>a+l.his,0),ok=log.filter(l=>!l.loss).length;
+ const N=[t('Swung at a strike worth taking','好球帶內的球揮得太急'),t('Chased outside the zone','追打壞球帶的球'),t('Did not protect with two strikes','兩好球後沒有保護'),t('Took a hittable pitch','放掉該打的好球')],C={};
+ log.forEach((l,k)=>{if(!l.loss)return;const q=set[k],inz=Math.abs(q.x)<=.83&&q.z>=0&&q.z<=1;const n=N[l.sw?(inz?0:1):q.s==2?2:3];C[n]=(C[n]||0)+l.loss});
+ const c=Object.entries(C).filter(e=>e[1]).sort((a,b)=>b[1]-a[1]),mx=Math.max(you,him,.001);let b=null;try{b=JSON.parse(localStorage.getItem('swing-best'))}catch{}
+ if(b==null||you<b)try{localStorage.setItem('swing-best',you)}catch{}
+ $('end').innerHTML=`<h2>${t(`${ok} of ${set.length} right, ${you.toFixed(2)} runs lost`,`${ok} / ${set.length} 球選對，共損失 ${you.toFixed(2)} 分`)}</h2><div>${[[t('You','你'),you,'ink'],[t('Hitter','打者'),him,'dim']].map(([n,a,k])=>`<div class="bar" style="grid-template-columns:3.4em minmax(0,1fr) 3em"><b>${n}</b><div style="height:24px;background:var(--${k});width:${Math.max(1,a/mx*100)}%"></div><span class="num">${a.toFixed(2)}</span></div>`).join('')}<p class="sub" style="margin-top:6px">${t('Hitter shows the runs lost by the actual hitters on these same 10 pitches. Lower is better.','同樣這 10 球，原本的打者實際選擇所損失的分數。越低越好。')}${b!=null?t(` Your previous best is ${b.toFixed(2)}.`,`你之前的最佳成績是 ${b.toFixed(2)}。`):''}</p></div>
+ <div><b>${c.length?t('Where you lost runs','失分來源'):t('No runs lost this round','這一輪沒有失分')}</b>${c.map(([n,a])=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:7px 0"><span>${n}</span><span class="num" style="font-size:19px">${a.toFixed(3)}</span></div>`).join('')}</div>
+ ${log.some(l=>l.loss)?`<div><b>${t('Review the misses','回顧失分的球')}</b><div class="seg" style="margin-top:6px">${log.map((l,k)=>l.loss?`<button data-r="${k}">${t('Pitch '+(k+1),`第 ${k+1} 球`)}</button>`:'').join('')}</div></div>`:''}<button id="again">${t('10 more pitches','再來 10 球')}</button>`}
+// ---------- 自由探索 ----------
+function zq(){const h=byId[z.h],st=!h?'R':h.stand=='S'?(z.th=='R'?'L':'R'):h.stand;return{id:z.h,t:z.t,th:z.th,st,b:z.b,s:z.s,x:z.x*(st=='R'?1:-1),z:z.z}}
+function zone(){const av=Object.keys(PTS).filter(k=>M.shapes[k+z.th+zq().st]);if(!av.includes(z.t))z.t=av[0];const q=zq(),v=value(q),k=best(v);top(q);draw(q,{heat:1,ball:ball(px(q,q.x),py(q.z),11)});
+ $('zv').textContent=k=='both'?t('Either choice is fine','揮或放都可以'):t(`${k=='swing'?'Swing':'Take'}, by ${Math.abs(v.e).toFixed(3)} runs`,`該${k=='swing'?'揮':'放'}，多 ${Math.abs(v.e).toFixed(3)} 分`);$('zbars').innerHTML=bars(v);$('zfacts').innerHTML=facts(v);$('hit').value=z.h;
+ $('ths').innerHTML=['R','L'].map(k=>`<button data-th="${k}" aria-pressed="${k==z.th}">${k=='R'?t('RHP','右投'):t('LHP','左投')}</button>`).join('');
+ $('cts').innerHTML=[0,1,2].flatMap(s=>[0,1,2,3].map(b=>`<button class="num" data-c="${b}${s}" aria-pressed="${b==z.b&&s==z.s}">${b}-${s}</button>`)).join('');
+ $('pts').innerHTML=av.map(k=>`<button data-t="${k}" aria-pressed="${k==z.t}">${PT(k)}</button>`).join('')}
+// ---------- 排行 ----------
+function rank(){const f=$('find').value.trim().toLowerCase(),a=H.filter(h=>h.name.toLowerCase().includes(f));if(worst)a.reverse();const mx=Math.max(...H.map(h=>h.loss));
+ $('list').innerHTML=a.slice(0,shown).map(h=>`<li><button data-h="${h.id}"><span class="num">${h.rank}</span><span class="name">${E(h.name)}</span><span class="split"><i style="background:var(--swing);width:${h.chase/mx*100}%"></i><i style="background:var(--take);width:${h.passive/mx*100}%"></i></span><span class="num">${h.loss.toFixed(2)}</span></button></li>`).join('')||`<li>${t('No hitter by that name.','找不到這位打者。')}</li>`;$('more').hidden=a.length<=shown;$('flip').textContent=worst?t('Best first','從最好開始'):t('Worst first','從最差開始')}
+function go(pg){if(phase=='fly'){cancelAnimationFrame(raf);phase='ask'}tab=pg;for(const k of['quiz','zone','rank'])$('t-'+k).setAttribute('aria-selected',k==pg);$('v-play').hidden=pg=='rank';$('rank').hidden=pg!='rank';$('quiz').hidden=pg!='quiz';$('zone').hidden=pg!='zone';
+ $('cap').textContent=pg=='zone'?t('Tap the picture or use the arrow keys to move the pitch. Orange means swing, blue means take.','點圖移動進壘點，也可以用方向鍵。橘色該揮，藍色該放。'):t('Catcher’s view. The white box is the strike zone.','捕手視角。白框是好球帶。');$('scene').tabIndex=pg=='zone'?0:-1;$('scene').style.cursor=pg=='zone'?'crosshair':'';
+ if(pg=='zone')zone();else if(pg=='rank')rank();else if(phase=='ans'||phase=='end'){if(phase=='end')i=set.length-1;const e=phase=='end';reveal();if(e)end()}else ask()}
+// ---------- 事件 ----------
+for(const k of['quiz','zone','rank'])$('t-'+k).onclick=()=>M&&go(k);
+const EN=new Map([...document.querySelectorAll('[data-zh]')].map(e=>[e,e.textContent]));
+function words(){document.documentElement.lang=t('en','zh-Hant');for(const[e,x]of EN)e.textContent=t(x,e.dataset.zh);$('lang').textContent=t('中文','English');$('find').placeholder=t('Find a hitter','搜尋打者');$('find').ariaLabel=$('find').placeholder;if(!M)return;
+ $('src').textContent=M.simulated?t('Simulated data and made-up hitters, not real baseball findings.','模擬資料，打者為虛構，不是真實棒球結論。'):t(`Statcast ${M.seasons[0]}–${M.seasons.at(-1)}, ${M.pitches.toLocaleString()} pitches.`,`資料：Statcast ${M.seasons[0]}–${M.seasons.at(-1)}，共 ${M.pitches.toLocaleString()} 球。`);
+ $('hit').innerHTML=`<option value="0">${t('League average (bats right)','聯盟平均（右打）')}</option>`+[...H].sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${a.id}">${E(a.name)}</option>`).join('')}
+$('lang').onclick=()=>{if(phase=='fly')return;lang=t('zh','en');try{localStorage.setItem('swing-lang',lang)}catch{}words();if(M)go(tab)};
+$('m-see').onclick=()=>{if(phase!='fly'){mode='see';ask()}};$('m-live').onclick=()=>{if(phase!='fly'){mode='live';ask()}};$('m-slow').onclick=()=>{if(phase!='fly'){slow=!slow;ask()}};
+$('go').onclick=pitch;$('swing').onclick=()=>answer(true);$('take').onclick=()=>answer(false);
+$('next').onclick=()=>{if(log.filter(Boolean).length>=set.length)end();else{i++;ask()}$('v-play').scrollIntoView({block:'start'})};
+$('end').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='again')deal();else{i=+b.dataset.r;phase='ans';reveal();$('next').textContent='回到成績'}$('v-play').scrollIntoView({block:'start'})};
+$('scene').onclick=e=>{if(tab!='zone')return;const r=$('scene').getBoundingClientRect();z.x=cl(((e.clientX-r.left)/r.width*360-CX)/S,-1.6,1.6);z.z=cl(1-((e.clientY-r.top)/r.height*372-ZT)/ZH,-.55,1.55);zone()};
+$('scene').onkeydown=e=>{const d={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.06],ArrowDown:[0,-.06]}[e.key];if(tab!='zone'||!d)return;e.preventDefault();z.x=cl(z.x+d[0],-1.6,1.6);z.z=cl(z.z+d[1],-.55,1.55);zone()};
+$('zone').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.th)z.th=d.th;if(d.c){z.b=+d.c[0];z.s=+d.c[1]}if(d.t)z.t=d.t;const s=d.th?`[data-th="${d.th}"]`:d.c?`[data-c="${d.c}"]`:`[data-t="${d.t}"]`;zone();$('zone').querySelector(s)?.focus()};
+$('hit').onchange=e=>{z.h=+e.target.value;zone()};$('find').oninput=()=>{shown=25;rank()};$('flip').onclick=()=>{worst=!worst;rank()};$('more').onclick=()=>{shown+=25;rank()};
+$('list').onclick=e=>{const b=e.target.closest('[data-h]');if(b){z.h=+b.dataset.h;go('zone');scrollTo(0,0)}};
+document.onkeydown=e=>{if(tab!='quiz'||e.target.matches('input,select')||e.repeat)return;const k=e.key.toLowerCase();if(k=='s')answer(true);else if(k=='t')answer(false)};
+// ---------- 啟動 ----------
+words();async function start(old){try{const get=n=>fetch(n+'.json').then(r=>{if(!r.ok)throw Error(n);return r.json()});const[m,g,h,q]=await Promise.all(['meta','grids','hitters','questions'].map(get));
+ for(const r of g)G[r.k]=Uint8Array.from(atob(r.g),c=>c.charCodeAt(0));H=h;h.forEach(a=>byId[a.id]=a);Q=q;M=m;
+ words();
+ if(old?.set?.length){({mode,slow,set,i,log,phase,z}=old);if(phase=='fly')phase='ask';go(old.tab)}else deal()
+ }catch(e){$('src').textContent=t('The model files did not load. On your own computer, run python -m http.server in this folder first, then open that address.','模型檔案載入失敗。在自己電腦上開啟時，請先執行 python -m http.server，再用瀏覽器打開網址。');console.error(e)}}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({tab,mode,slow,set,i,log,phase,z}));hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
