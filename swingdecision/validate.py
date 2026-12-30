@@ -70,6 +70,17 @@ def report(train, test, W, league_pred, adj_pred):
     return "\n".join(L), metrics
 
 
+def shipped(d, pred):
+    """Calibration of the final model on the latest season, each game predicted by a model that never saw it."""
+    s = (d["swing"] == 1).to_numpy()
+    k = d["kind"].to_numpy()
+    out = {}
+    for name, y, p in [("Called strike", k[~s] == "called", pred[~s, 0]), ("Whiff", k[s] == "whiff", pred[s, 1])]:
+        out[name] = calibration(y.astype(int), p)[1]
+    text = "\n\n## Final model, latest season (cross-fitted)\n" + "\n".join(f"- {n} calibration error: {e:.3%}" for n, e in out.items())
+    return text, out
+
+
 def leaderboard(d, pred, W, min_pitches=500):
     """Runs lost to wrong decisions per 100 pitches; lower is better."""
     vs, vt = swing_take_values(W, d["balls"], d["strikes"], *pred.T)

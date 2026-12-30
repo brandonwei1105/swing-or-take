@@ -43,6 +43,16 @@ def test_mirroring_and_columns():
     assert w[3, 0] > w[0, 0] > w[0, 2]
 
 
+def test_zone_is_consistent_across_seasons():
+    raw, T, _ = simulate(6000, seasons=(2025, 2026), n_hitters=40)
+    raw = raw[~((raw["game_year"] == 2026) & (raw["batter"] == 5))]      # one hitter without a 2026 zone
+    d = prepare(raw)
+    true = T.height[d["batter"].to_numpy()] * .535
+    old = (d["game_year"] == 2025).to_numpy()
+    assert np.abs(raw.loc[raw["game_year"] == 2025, "sz_top"].mean() - true[old].mean()) > .1
+    assert np.abs(d["sz_top"].to_numpy() - true).max() < .08
+
+
 def test_full_pipeline(tmp_path):
     from run import pipeline
     raw, T, names = simulate(12000, seasons=(2025, 2026), n_hitters=60)

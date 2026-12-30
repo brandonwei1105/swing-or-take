@@ -59,7 +59,7 @@ flowchart LR
 | xwOBA on balls in play, RMSE | 0.3813 (mean) | 0.3757 | **0.3739** |
 
 - Called strike AUC is 0.989, with a calibration error of 1.4 percentage points.
-- Whiff calibration error is 2.7 percentage points. The cause is under investigation.
+- Whiff calibration error is 2.7 percentage points. These are first-version numbers, from before every season was put on one strike zone definition; they will be replaced after a refit.
 - Predicted and actual run values differ by 0.0035 runs per pitch on average across groups.
 
 ## Run it
@@ -98,7 +98,7 @@ Tests: `python -m pytest`
 1. **Selection bias.** Swing outcomes are seen only when a hitter chose to swing, usually at pitches he read well. The value of swinging at pitches hitters normally take, mostly outside the zone, may be overstated.
 2. **No base-out state yet.** Values are for an average situation.
 3. **Count values are not purely causal.** Hitters who reach 3-0 tend to be better, and the pitchers wilder.
-4. **The ABS challenge system began in 2026,** so called strikes may behave differently from the training seasons. Check the calibration in section 1 of the report.
+4. **The strike zone changed twice in this window.** Umpire grading tightened in 2025 and the ABS zone arrived in 2026. All seasons are converted to the 2026 height-based zone, and called strikes are learned from the latest season only.
 5. **The heat map and quiz use average velocity and movement** for each pitch type. The ranking uses each pitch's own numbers.
 6. **The quiz trains zone and count judgment.** The ball flight is simplified, and nothing here shows that it improves hitting in games.
 

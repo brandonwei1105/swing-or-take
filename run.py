@@ -12,7 +12,7 @@ from swingdecision.export import export
 from swingdecision.fetch import fetch, hitter_names, load_raw
 from swingdecision.hitters import HitterEffects
 from swingdecision.models import League, cross_predict
-from swingdecision.validate import leaderboard, report
+from swingdecision.validate import leaderboard, report, shipped
 
 
 def pipeline(raw, seasons, names=None, truth=None, quick=False, web=WEB):
@@ -35,10 +35,6 @@ def pipeline(raw, seasons, names=None, truth=None, quick=False, web=WEB):
         extra, m2 = truth_check(test, W, ap, lp, truth)
         text += extra
         metrics |= m2
-    OUT.mkdir(exist_ok=True)
-    head = "# Validation report" + (" (simulated data, not real baseball findings)" if simulated else "")
-    (OUT / "report.md").write_text(f"{head}\n\nTrain: {min(seasons)}-{last - 1}. Test: {last}.\n\n{text}\n", encoding="utf-8")
-
     print("2/3 Refitting on all data ...")
     W = count_values(raw)
     oof = cross_predict(d, quick)
@@ -46,6 +42,11 @@ def pipeline(raw, seasons, names=None, truth=None, quick=False, web=WEB):
     eff = HitterEffects().fit(d, oof)
     new = (d["game_year"] == last).to_numpy()
     board = leaderboard(d[new], eff.adjust(d[new], oof[new]), W)
+    more, _ = shipped(d[new], eff.adjust(d[new], oof[new]))
+    text += more
+    OUT.mkdir(exist_ok=True)
+    head = "# Validation report" + (" (simulated data, not real baseball findings)" if simulated else "")
+    (OUT / "report.md").write_text(f"{head}\n\nTrain: {min(seasons)}-{last - 1}. Test: {last}.\n\n{text}\n", encoding="utf-8")
     if names is None:
         try:
             names = hitter_names(board["batter"])

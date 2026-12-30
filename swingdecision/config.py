@@ -32,6 +32,9 @@ BALL = {"ball", "blocked_ball"}
 # Half-width of the zone in feet: half the plate (8.5 in) plus the radius of the ball.
 ZONE_HALF = 0.83
 
+# From 2026, Statcast's sz_top / sz_bot follow the ABS zone: fixed shares of the hitter's height.
+ABS_FROM, ABS_TOP, ABS_BOT = 2026, 0.535, 0.27
+
 COLUMNS = [
     "game_pk", "game_date", "game_year", "game_type", "at_bat_number", "pitch_number",
     "batter", "stand", "p_throws", "balls", "strikes", "pitch_type", "release_speed",

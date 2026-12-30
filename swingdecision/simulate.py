@@ -35,6 +35,7 @@ class Truth:
         self.wc = np.vstack([np.zeros(6), rng.normal(0, .2, (n_hitters, 6))])
         self.eye = np.r_[0, rng.normal(0, .35, n_hitters)]
         self.aggr = np.r_[0, rng.normal(0, .25, n_hitters)]
+        self.height = np.r_[6.0, rng.normal(6.05, .2, n_hitters)]
         self.stand = np.concatenate([["R"], rng.choice(["R", "L"], n_hitters, p=[.6, .4])])
 
     def probs(self, h, cell, x, z, b, s, pt, same):
@@ -93,13 +94,16 @@ def simulate(pa_per_season=42000, seasons=(2024, 2025, 2026), n_hitters=320, see
             val = np.select([play, bbw], [np.nan_to_num(xw), WALK_WOBA], default=0.0)
             v = np.array([SPEC[a][1:4] for a in pt])
             hand, side = np.where(TH == "R", 1, -1), np.where(st == "R", 1, -1)
-            top, bot = 3.4, 1.6
+            top, bot = T.height[H] * .535, T.height[H] * .27      # the zone umpires really call
+            old = yr < 2026                                       # older seasons report it differently
+            rt = top + old * rng.normal(.19, .08, m)
+            rb = bot + old * rng.normal(-.02, .06, m)
             parts.append(pd.DataFrame({
                 "game_pk": yr * 10000 + alive // 75, "game_date": f"{yr}-06-01", "game_year": yr, "game_type": "R",
                 "at_bat_number": alive % 75, "pitch_number": k, "batter": H, "stand": st, "p_throws": TH,
                 "balls": bb, "strikes": ss, "pitch_type": pt, "release_speed": v[:, 0] + rng.normal(0, 1.8, m),
                 "pfx_x": (v[:, 1] + rng.normal(0, .25, m)) * hand, "pfx_z": v[:, 2] + rng.normal(0, .25, m),
-                "plate_x": x * side, "plate_z": bot + z * (top - bot), "sz_top": top, "sz_bot": bot,
+                "plate_x": x * side, "plate_z": bot + z * (top - bot), "sz_top": rt, "sz_bot": rb,
                 "description": np.select([whiff, foul, play, called], ["swinging_strike", "foul", "hit_into_play", "called_strike"], "ball"),
                 "events": np.where(ev == "", None, ev), "estimated_woba_using_speedangle": xw,
                 "woba_value": np.where(ev == "", np.nan, val), "woba_denom": np.where(ev == "", np.nan, 1.0)}))

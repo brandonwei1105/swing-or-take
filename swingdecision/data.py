@@ -21,12 +21,38 @@ def in_zone(x, z):
     return ((np.abs(x) <= ZONE_HALF) & (z >= 0) & (z <= 1)).astype(int)
 
 
+def one_zone(d):
+    """Put every season on the 2026 ABS zone.
+
+    Before 2026 the zone was set per pitch from the hitter's stance; from 2026 it is a share of his
+    height. Mixing the two shifts the height scale between seasons. Heights come from each hitter's
+    2026 zone; hitters not seen in 2026 get a height predicted from their old zone.
+    """
+    new = d["game_year"] >= ABS_FROM
+    if not new.any():
+        return d
+    top, bot = d["sz_top"].astype(float), d["sz_bot"].astype(float)
+    height = (top[new] / ABS_TOP).groupby(d.loc[new, "batter"]).median()
+    if (~new).any():
+        old = pd.DataFrame({"b": d.loc[~new, "batter"], "t": top[~new], "o": bot[~new]}).groupby("b")[["t", "o"]].mean()
+        both = old.index.intersection(height.index)
+        if len(both) >= 10:
+            X = lambda t: np.column_stack([np.ones(len(t)), t["t"], t["o"]])
+            coef = np.linalg.lstsq(X(old.loc[both]), height[both].to_numpy(), rcond=None)[0]
+            rest = old.index.difference(height.index)
+            height = pd.concat([height, pd.Series(X(old.loc[rest]) @ coef, index=rest)])
+    h = d["batter"].map(height)
+    d["sz_top"], d["sz_bot"] = (h * ABS_TOP).fillna(top), (h * ABS_BOT).fillna(bot)
+    return d
+
+
 def prepare(raw):
     d = raw.copy()
     d["pt"] = d["pitch_type"].map(PITCH_MAP)
     need = ["pt", "plate_x", "plate_z", "sz_top", "sz_bot", "release_speed", "pfx_x", "pfx_z"]
     d = d.dropna(subset=need)
     d = d[(d["balls"] <= 3) & (d["strikes"] <= 2) & (d["sz_top"] - d["sz_bot"] > 0.8)].copy()
+    d = one_zone(d)
     # Mirror left-handed hitters so positive always means away.
     # plate_x is from the catcher's view; right-handed hitters stand on the negative side.
     side = np.where(d["stand"] == "R", 1.0, -1.0)

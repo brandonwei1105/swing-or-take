@@ -13,12 +13,13 @@ class League:
     def __init__(self, quick=False):
         k = 0.4 if quick else 1.0
         self.cs = XGBClassifier(n_estimators=int(350 * k), max_depth=5, min_child_weight=20, **COMMON)
-        self.sw = XGBClassifier(n_estimators=int(300 * k), max_depth=5, min_child_weight=40,
+        self.sw = XGBClassifier(n_estimators=int(600 * k), max_depth=6, min_child_weight=40,
                                 objective="multi:softprob", **COMMON)
         self.xw = XGBRegressor(n_estimators=int(200 * k), max_depth=4, min_child_weight=150, **COMMON)
 
     def fit(self, d):
-        t = d[d["swing"] == 0]
+        # The called zone moves from year to year, so learn it from the latest season only.
+        t = d[(d["swing"] == 0) & (d["game_year"] == d["game_year"].max())]
         self.cs.fit(t[FEATURES], (t["kind"] == "called").astype(int))
         s = d[d["swing"] == 1]
         self.sw.fit(s[FEATURES], s["kind"].map({"whiff": 0, "foul": 1, "inplay": 2}))
