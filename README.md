@@ -1,10 +1,12 @@
 # Swing or take
 
+### [Play the live demo](https://brandonwei1105.github.io/swing-or-take/)
+
 For every pitch, how many runs is it worth to swing, and how many to take? This project models both from Statcast data and turns the answer into an interactive site: a quiz for players and coaches, a strike zone heat map for any hitter, count and pitch type, and a ranking of hitters by decision quality.
 
 [中文說明](README.zh.md)
 
-![Quiz screen after an answer, with the heat map and run values](docs/quiz.png)
+[![Quiz screen after an answer, with the heat map and run values](docs/quiz.png)](https://brandonwei1105.github.io/swing-or-take/)
 
 *Quiz mode. Orange means swing, blue means take.*
 
@@ -86,6 +88,8 @@ python -m http.server --directory web
 `demo` checks the setup on simulated data, `fetch` downloads Statcast, and `build` trains, validates and rewrites the site files. Then open http://localhost:8000. On a Mac, if XGBoost cannot find `libomp`, run `brew install libomp`.
 
 Tests: `python -m pytest`
+
+The live demo is served from the `gh-pages` branch, which holds a copy of `web/`. To update it: `git push origin $(git subtree split --prefix web main):gh-pages`
 
 ## Code map
 
