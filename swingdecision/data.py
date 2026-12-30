@@ -21,16 +21,34 @@ def in_zone(x, z):
     return ((np.abs(x) <= ZONE_HALF) & (z >= 0) & (z <= 1)).astype(int)
 
 
+def to_mid_plate(d):
+    """How far each pitch still moves (feet, x and z) from the front to the middle of the plate.
+
+    Savant measures plate_x / plate_z at the front of the plate through 2025 and at the middle from
+    2026. The slope at the plate is approximated from velocity, movement and a typical release point.
+    """
+    dist, half = 54.0, 8.5 / 12
+    t = dist / (d["release_speed"].astype(float) * 1.467 * 0.955)
+    rel_x = np.where(d["p_throws"] == "R", -1.9, 1.9)
+    sx = (d["plate_x"].astype(float) - rel_x + d["pfx_x"].astype(float)) / dist
+    sz = (d["plate_z"].astype(float) - 5.8 + d["pfx_z"].astype(float) - 16.1 * t ** 2) / dist
+    return sx * half, sz * half
+
+
 def one_zone(d):
     """Put every season on the 2026 ABS zone.
 
     Before 2026 the zone was set per pitch from the hitter's stance; from 2026 it is a share of his
-    height. Mixing the two shifts the height scale between seasons. Heights come from each hitter's
+    height. Pitch location also moved from the front to the middle of the plate. Mixing the two
+    shifts the scale between seasons. Heights come from each hitter's
     2026 zone; hitters not seen in 2026 get a height predicted from their old zone.
     """
     new = d["game_year"] >= ABS_FROM
     if not new.any():
         return d
+    dx, dz = to_mid_plate(d)
+    d["plate_x"] = d["plate_x"].astype(float) + dx.where(~new, 0)
+    d["plate_z"] = d["plate_z"].astype(float) + dz.where(~new, 0)
     top, bot = d["sz_top"].astype(float), d["sz_bot"].astype(float)
     height = (top[new] / ABS_TOP).groupby(d.loc[new, "batter"]).median()
     if (~new).any():

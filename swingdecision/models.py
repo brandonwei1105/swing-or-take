@@ -35,6 +35,16 @@ class League:
         return out.astype(float)
 
 
+def swing_rate(d, quick=False, folds=3):
+    """How often a league-average hitter swings at each pitch (cross-fitted by game)."""
+    fold, out = d["game_pk"].to_numpy() % folds, np.zeros(len(d))
+    for f in range(folds):
+        m = XGBClassifier(n_estimators=120 if quick else 300, max_depth=6, min_child_weight=40, **COMMON)
+        m.fit(d.loc[fold != f, FEATURES], d.loc[fold != f, "swing"])
+        out[fold == f] = m.predict_proba(d.loc[fold == f, FEATURES])[:, 1]
+    return out
+
+
 def cross_predict(d, quick=False, folds=3):
     """Cross-fitting: each game is predicted by a model that never saw it, so residuals stay honest."""
     fold = d["game_pk"].to_numpy() % folds

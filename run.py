@@ -11,7 +11,7 @@ from swingdecision.data import count_values, prepare, swing_take_values
 from swingdecision.export import export
 from swingdecision.fetch import fetch, hitter_names, load_raw
 from swingdecision.hitters import HitterEffects
-from swingdecision.models import League, cross_predict
+from swingdecision.models import League, cross_predict, swing_rate
 from swingdecision.validate import leaderboard, report, shipped
 
 
@@ -41,7 +41,7 @@ def pipeline(raw, seasons, names=None, truth=None, quick=False, web=WEB):
     model = League(quick).fit(d)
     eff = HitterEffects().fit(d, oof)
     new = (d["game_year"] == last).to_numpy()
-    board = leaderboard(d[new], eff.adjust(d[new], oof[new]), W)
+    board = leaderboard(d[new], oof[new], swing_rate(d, quick)[new], W)
     more, _ = shipped(d[new], eff.adjust(d[new], oof[new]))
     text += more
     OUT.mkdir(exist_ok=True)

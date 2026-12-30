@@ -111,5 +111,10 @@ def simulate(pa_per_season=42000, seasons=(2024, 2025, 2026), n_hitters=320, see
             s[alive] += (strike & ~so) | (foul & (ss < 2))
             alive = alive[ev == ""]
     raw = pd.concat(parts, ignore_index=True)
+    from .data import to_mid_plate
+    dx, dz = to_mid_plate(raw)
+    old = raw["game_year"] < 2026          # older seasons report location at the front of the plate
+    raw["plate_x"] -= dx.where(old, 0)
+    raw["plate_z"] -= dz.where(old, 0)
     names = {int(i): f"Sim hitter {i:03d}" for i in T.ids} | {k: v[0] for k, v in ARCHETYPES.items()}
     return raw, T, names

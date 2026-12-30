@@ -43,4 +43,5 @@ COLUMNS = [
 ]
 # Stored for planned features (base-out state, bat tracking); the current model does not use them.
 EXTRA = ["outs_when_up", "on_1b", "on_2b", "on_3b", "pitcher", "bat_speed", "swing_length",
-         "attack_angle", "home_team", "away_team", "inning_topbot"]
+         "attack_angle", "vx0", "vy0", "vz0", "ax", "ay", "az", "release_pos_x", "release_pos_z",
+          "home_team", "away_team", "inning_topbot"]

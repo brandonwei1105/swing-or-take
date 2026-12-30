@@ -81,17 +81,19 @@ def shipped(d, pred):
     return text, out
 
 
-def leaderboard(d, pred, W, min_pitches=500):
-    """Runs lost to wrong decisions per 100 pitches; lower is better."""
-    vs, vt = swing_take_values(W, d["balls"], d["strikes"], *pred.T)
+def leaderboard(d, league_pred, swing_prob, W, min_pitches=500):
+    """Decision runs above average per 100 pitches; higher is better.
+
+    Each choice is compared with what a league-average hitter would do with the same pitch. Values
+    come from the league model, not the hitter's own: with his own values, sluggers are punished
+    because every pitch is worth more to them.
+    """
+    vs, vt = swing_take_values(W, d["balls"], d["strikes"], *league_pred.T)
     e = vs - vt
-    sw = d["swing"].to_numpy() == 1
-    t = pd.DataFrame({"batter": d["batter"], "n": 1,
-                      "chase": np.where(sw & (e < 0), -e, 0.0),     # swung, should have taken
-                      "passive": np.where(~sw & (e > 0), e, 0.0)})  # took, should have swung
+    gain = (d["swing"].to_numpy() - swing_prob) * e * 100
+    t = pd.DataFrame({"batter": d["batter"], "n": 1, "lay_off": np.where(e < 0, gain, 0.0), "attack": np.where(e > 0, gain, 0.0)})
     g = t.groupby("batter").sum()
     g = g[g["n"] >= min_pitches]
-    for c in ("chase", "passive"):
-        g[c] = g[c] / g["n"] * 100
-    g["loss"] = g["chase"] + g["passive"]
-    return g.sort_values("loss").reset_index()
+    g["lay_off"], g["attack"] = g["lay_off"] / g["n"], g["attack"] / g["n"]
+    g["added"] = g["lay_off"] + g["attack"]
+    return g.sort_values("added", ascending=False).reset_index()

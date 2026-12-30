@@ -34,7 +34,7 @@ def test_shrinkage_pulls_small_samples_harder():
 
 
 def test_mirroring_and_columns():
-    raw, _, _ = simulate(4000, seasons=(2025,), n_hitters=20)
+    raw, _, _ = simulate(4000, seasons=(2026,), n_hitters=20)
     d = prepare(raw)
     side = np.where(d["stand"] == "R", 1, -1)
     assert np.allclose(d["x_away"], d["plate_x"] * side)
@@ -51,6 +51,8 @@ def test_zone_is_consistent_across_seasons():
     old = (d["game_year"] == 2025).to_numpy()
     assert np.abs(raw.loc[raw["game_year"] == 2025, "sz_top"].mean() - true[old].mean()) > .1
     assert np.abs(d["sz_top"].to_numpy() - true).max() < .08
+    m = d.groupby("game_year")["z_norm"].mean()
+    assert abs(m[2025] - m[2026]) < .02
 
 
 def test_full_pipeline(tmp_path):

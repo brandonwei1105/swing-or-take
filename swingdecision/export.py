@@ -49,7 +49,7 @@ def export(d, league, hitters, W, board, names, simulated, seasons, out=WEB):
     for i, r in keep.iterrows():
         dw, dp = hitters.offsets(np.full(6, r.batter), np.arange(6))
         hs.append(dict(id=int(r.batter), name=names.get(int(r.batter), str(int(r.batter))), stand=stand[r.batter],
-                       n=int(r.n), rank=i + 1, loss=round(r.loss, 2), chase=round(r.chase, 2), passive=round(r.passive, 2),
+                       n=int(r.n), rank=i + 1, add=round(r.added, 2), lay=round(r.lay_off, 2), att=round(r.attack, 2),
                        w=np.round(dw, 3).tolist(), p=np.round(dp, 3).tolist()))
     _lines(out / "hitters.json", hs)
 

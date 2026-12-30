@@ -2,13 +2,11 @@
 
 For every pitch, how many runs is it worth to swing, and how many to take? This project models both from Statcast data and turns the answer into an interactive site: a quiz for players and coaches, a strike zone heat map for any hitter, count and pitch type, and a ranking of hitters by decision quality.
 
-> The site files in this repository are **simulated** until `python run.py build` has been run on real data. The site says which one it is showing.
-
 [中文說明](README.zh.md)
 
 ![Quiz screen after an answer, with the heat map and run values](docs/quiz.png)
 
-*Quiz mode. Orange means swing, blue means take. Simulated data.*
+*Quiz mode. Orange means swing, blue means take.*
 
 ## Why the count matters
 
@@ -20,7 +18,7 @@ The same hitter, pitcher and fastball at 3-0 (left) and 0-2 (right). With two st
 
 - **Quiz**: ten pitches a round. Pick from the location, or react to a ball in flight. Scoring is in runs lost, so a bad miss costs more than a close one, and near-ties cost nothing.
 - **Zone**: choose a hitter, count, pitch type and pitcher hand, then move the pitch to see both values.
-- **Ranking**: runs lost per 100 pitches, split into swinging when he should have taken and the reverse.
+- **Ranking**: decision runs above average per 100 pitches, split into attacking good pitches and laying off bad ones.
 
 ## Method
 
@@ -43,24 +41,33 @@ flowchart LR
 
 ## Results
 
-**Check on simulated data.** The true answer is known there, so this tests the algorithm, not baseball.
+2,116,311 usable pitches from 2024-2026. Trained on 2024-2025 and tested on 2026, which the model had not seen.
 
-| | Result |
-|---|---|
-| Same verdict as the truth, leaving out pitches within 0.015 runs | 99.4% |
-| Mean error, league model only | 0.0136 runs |
-| Mean error with hitter adjustments | 0.0102 runs |
-
-**Real Statcast data.** Trained on 2024-2025, tested on 2026, which the model had not seen.
-
-| | Baseline | League model | With hitter adjustments |
+| Test on 2026 | Baseline | League model | With hitter adjustments |
 |---|---|---|---|
-| Swing outcome, log loss | 1.0810 (count only) | 0.9632 | **0.9527** |
-| xwOBA on balls in play, RMSE | 0.3813 (mean) | 0.3757 | **0.3739** |
+| Swing outcome, log loss | 1.0810 (count only) | 0.9559 | **0.9452** (-12.6%) |
+| xwOBA on balls in play, RMSE | 0.3813 (mean) | 0.3758 | **0.3739** (-1.9%) |
 
-- Called strike AUC is 0.989, with a calibration error of 1.4 percentage points.
-- Whiff calibration error is 2.7 percentage points. These are first-version numbers, from before every season was put on one strike zone definition; they will be replaced after a refit.
-- Predicted and actual run values differ by 0.0035 runs per pitch on average across groups.
+- Whiff calibration error is 0.7 percentage points.
+- Called strike AUC is 0.991. Calibration error is 2.1 points when 2025 is used to predict 2026, because the called zone itself shrank. The final model learns called strikes from 2026, and its cross-fitted error there is 0.2 points.
+- Predicted and actual run values differ by 0.0037 runs per pitch on average across groups.
+
+### What went wrong first
+
+The first version had a whiff calibration error of 2.7 points. The cause was the data: in 2026 Savant moved pitch location from the front to the middle of the plate, and switched the top and bottom of the zone to the height-based ABS definition. Converting earlier seasons to the 2026 definitions, together with a larger swing model, cut the error to 0.7.
+
+### Choosing the ranking metric
+
+The first ranking, total runs lost to wrong choices, put sluggers at the bottom because every pitch is worth more to them. The current one compares each choice with a league-average hitter facing the same pitch. For hitters with at least 1,000 pitches in both 2025 and 2026:
+
+| | Year-to-year correlation | Correlation with same-season wOBA |
+|---|---|---|
+| Runs lost, hitter's own values | 0.80 | 0.01 |
+| **Runs above average, league values** | **0.82** | **0.23** |
+
+### Check on simulated data
+
+With a known true answer, the model gives the same verdict on 99.4% of pitches, leaving out those within 0.015 runs.
 
 ## Run it
 
@@ -98,7 +105,7 @@ Tests: `python -m pytest`
 1. **Selection bias.** Swing outcomes are seen only when a hitter chose to swing, usually at pitches he read well. The value of swinging at pitches hitters normally take, mostly outside the zone, may be overstated.
 2. **No base-out state yet.** Values are for an average situation.
 3. **Count values are not purely causal.** Hitters who reach 3-0 tend to be better, and the pitchers wilder.
-4. **The strike zone changed twice in this window.** Umpire grading tightened in 2025 and the ABS zone arrived in 2026. All seasons are converted to the 2026 height-based zone, and called strikes are learned from the latest season only.
+4. **The strike zone changed twice in this window.** Umpire grading tightened in 2025 and the ABS zone arrived in 2026. All seasons are converted to the 2026 zone and measuring point; the location shift is approximated from velocity and movement. Called strikes are learned from the latest season only.
 5. **The heat map and quiz use average velocity and movement** for each pitch type. The ranking uses each pitch's own numbers.
 6. **The quiz trains zone and count judgment.** The ball flight is simplified, and nothing here shows that it improves hitting in games.
 

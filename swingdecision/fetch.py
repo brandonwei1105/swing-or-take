@@ -1,5 +1,6 @@
 """Download pitch-level data from Baseball Savant, one file per month. Rerun to resume."""
 import calendar
+import re
 import pandas as pd
 from .config import COLUMNS, DATA, EXTRA
 
@@ -40,4 +41,12 @@ def load_raw(seasons):
 def hitter_names(ids):
     from pybaseball import playerid_reverse_lookup
     t = playerid_reverse_lookup([int(i) for i in ids], key_type="mlbam")
-    return {int(r.key_mlbam): f"{r.name_first} {r.name_last}".title() for r in t.itertuples()}
+    return {int(r.key_mlbam): nice_name(r.name_first, r.name_last) for r in t.itertuples()}
+
+
+def nice_name(first, last):
+    """The register is lower case: 'jj' -> 'J.J.', 'mcgonigle' -> 'McGonigle'."""
+    first, last = str(first).title(), str(last).title()
+    if len(first) == 2 and first.lower() in {"jj", "cj", "aj", "tj", "jt", "jp", "jd", "dj", "pj", "bj", "rj", "jc", "cc", "jb", "mj", "kj", "tk"}:
+        first = f"{first[0]}.{first[1].upper()}."
+    return re.sub(r"\bMc([a-z])", lambda m: "Mc" + m[1].upper(), f"{first} {last}")
