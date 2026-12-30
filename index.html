@@ -81,13 +81,13 @@ h2{font-size:26px;font-weight:900;line-height:1.2}
 <style>
 #rank{padding-bottom:40px}#rank ol{list-style:none;margin:14px 0;padding:0;display:grid;gap:2px}
 #rank li button{width:100%;display:grid;grid-template-columns:2.4em minmax(0,11em) minmax(0,1fr) 3em;gap:10px;align-items:center;text-align:left;border:0;border-radius:0}
-.split{display:flex;height:16px}.split i{display:block}#rank .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.split{display:grid;gap:3px;background:linear-gradient(var(--dim),var(--dim)) center/1px 100% no-repeat}.hb{position:relative;height:9px}.hb i{position:absolute;top:0;bottom:0}#rank .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .key i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:5px}
 .tools{display:flex;gap:8px;margin-top:12px}.tools input{flex:1}
-@media(max-width:480px){#rank li button{grid-template-columns:1.8em minmax(0,7.5em) minmax(0,1fr) 2.4em;gap:7px;padding-inline:8px}}
+@media(max-width:480px){#rank li button{grid-template-columns:1.8em minmax(0,9.2em) minmax(0,1fr) 2.9em;gap:7px;padding-inline:8px}}
 </style>
-<section id="rank" hidden><h2 data-zh="誰最會選擇揮或放">Who makes the best swing decisions</h2><p class="sub" style="margin-top:4px" data-zh="每 100 球因為選錯而損失的得分，越低越好。只列出面對球數足夠的打者，點選可以看他的熱區圖。">Runs lost to wrong decisions per 100 pitches; lower is better. Only hitters with enough pitches are listed. Select one to see his heat map.</p>
-<p class="key" style="margin-top:8px;font-size:14px"><i style="background:var(--swing)"></i><span data-zh="不該揮卻揮">Swung, should have taken</span>　<i style="background:var(--take)"></i><span data-zh="該揮卻放">Took, should have swung</span></p>
+<section id="rank" hidden><h2 data-zh="誰最會選擇揮或放">Who makes the best swing decisions</h2><p class="sub" style="margin-top:4px" data-zh="2026 球季。每 100 球靠選擇比聯盟平均多賺多少分，越高越好。只列出面對球數足夠的打者，點選可以看他的熱區圖。">2026 season. Runs gained from swing decisions per 100 pitches, compared with a league-average hitter facing the same pitches. Higher is better. Only hitters with enough pitches are listed. Select one to see his heat map.</p>
+<p class="key" style="margin-top:8px;font-size:14px"><i style="background:var(--swing)"></i><span data-zh="攻擊該打的球">Attacking good pitches</span>　<i style="background:var(--take)"></i><span data-zh="放掉壞球">Laying off bad ones</span></p>
 <div class="tools"><input id="find" placeholder="Find a hitter" aria-label="Find a hitter"><button id="flip">Worst first</button></div><ol id="list"></ol><button id="more" data-zh="顯示更多">Show more</button></section>
 </main>
 <script>
@@ -178,8 +178,8 @@ function zone(){const av=Object.keys(PTS).filter(k=>M.shapes[k+z.th+zq().st]);if
  $('cts').innerHTML=[0,1,2].flatMap(s=>[0,1,2,3].map(b=>`<button class="num" data-c="${b}${s}" aria-pressed="${b==z.b&&s==z.s}">${b}-${s}</button>`)).join('');
  $('pts').innerHTML=av.map(k=>`<button data-t="${k}" aria-pressed="${k==z.t}">${PT(k)}</button>`).join('')}
 // ---------- 排行 ----------
-function rank(){const f=$('find').value.trim().toLowerCase(),a=H.filter(h=>h.name.toLowerCase().includes(f));if(worst)a.reverse();const mx=Math.max(...H.map(h=>h.loss));
- $('list').innerHTML=a.slice(0,shown).map(h=>`<li><button data-h="${h.id}"><span class="num">${h.rank}</span><span class="name">${E(h.name)}</span><span class="split"><i style="background:var(--swing);width:${h.chase/mx*100}%"></i><i style="background:var(--take);width:${h.passive/mx*100}%"></i></span><span class="num">${h.loss.toFixed(2)}</span></button></li>`).join('')||`<li>${t('No hitter by that name.','找不到這位打者。')}</li>`;$('more').hidden=a.length<=shown;$('flip').textContent=worst?t('Best first','從最好開始'):t('Worst first','從最差開始')}
+function rank(){const f=$('find').value.trim().toLowerCase(),a=H.filter(h=>h.name.toLowerCase().includes(f));if(worst)a.reverse();const mx=Math.max(...H.flatMap(h=>[Math.abs(h.lay),Math.abs(h.att)])),half=(v,c)=>`<span class="hb"><i style="background:var(--${c});width:${Math.abs(v)/mx*50}%;${v<0?'right':'left'}:50%"></i></span>`;
+ $('list').innerHTML=a.slice(0,shown).map(h=>`<li><button data-h="${h.id}"><span class="num">${h.rank}</span><span class="name">${E(h.name)}</span><span class="split">${half(h.att,'swing')}${half(h.lay,'take')}</span><span class="num">${(h.add<0?'−':'+')+Math.abs(h.add).toFixed(2)}</span></button></li>`).join('')||`<li>${t('No hitter by that name.','找不到這位打者。')}</li>`;$('more').hidden=a.length<=shown;$('flip').textContent=worst?t('Best first','從最好開始'):t('Worst first','從最差開始')}
 function go(pg){if(phase=='fly'){cancelAnimationFrame(raf);phase='ask'}tab=pg;for(const k of['quiz','zone','rank'])$('t-'+k).setAttribute('aria-selected',k==pg);$('v-play').hidden=pg=='rank';$('rank').hidden=pg!='rank';$('quiz').hidden=pg!='quiz';$('zone').hidden=pg!='zone';
  $('cap').textContent=pg=='zone'?t('Tap the picture or use the arrow keys to move the pitch. Orange means swing, blue means take.','點圖移動進壘點，也可以用方向鍵。橘色該揮，藍色該放。'):t('Catcher’s view. The white box is the strike zone.','捕手視角。白框是好球帶。');$('scene').tabIndex=pg=='zone'?0:-1;$('scene').style.cursor=pg=='zone'?'crosshair':'';
  if(pg=='zone')zone();else if(pg=='rank')rank();else if(phase=='ans'||phase=='end'){if(phase=='end')i=set.length-1;const e=phase=='end';reveal();if(e)end()}else ask()}
