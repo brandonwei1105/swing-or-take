@@ -17,7 +17,7 @@ The same hitter, pitcher and fastball at 3-0 (left) and 0-2 (right). With two st
 ## What the site does
 
 - **Quiz**: ten pitches a round. Pick from the location, or react to a ball in flight. Scoring is in runs lost, so a bad miss costs more than a close one, and near-ties cost nothing.
-- **Zone**: choose a hitter, count, pitch type and pitcher hand, then move the pitch to see both values.
+- **Explore**: choose a hitter, count, pitch type and pitcher hand, then move the pitch to see both values.
 - **Ranking**: decision runs above average per 100 pitches, split into attacking good pitches and laying off bad ones.
 
 ## Method
